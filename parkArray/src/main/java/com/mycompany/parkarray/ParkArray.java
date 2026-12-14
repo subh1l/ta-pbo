@@ -11,6 +11,6 @@ package com.mycompany.parkarray;
 public class ParkArray {
 
     public static void main(String[] args) {
-        System.out.println("Hello World!");
+        java.awt.EventQueue.invokeLater(() -> new MainFrame().setVisible(true));
     }
 }
