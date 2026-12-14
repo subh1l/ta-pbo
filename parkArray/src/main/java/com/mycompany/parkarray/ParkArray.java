@@ -2,13 +2,13 @@
  * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
  */
 
-package com.mycompany.tugas15;
+package com.mycompany.parkarray;
 
 /**
  *
  * @author bill
  */
-public class Tugas15 {
+public class ParkArray {
 
     public static void main(String[] args) {
         System.out.println("Hello World!");
