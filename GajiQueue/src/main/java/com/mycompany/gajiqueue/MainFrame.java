@@ -4,6 +4,11 @@
  */
 package com.mycompany.gajiqueue;
 
+import java.time.LocalTime;
+import java.time.ZoneId;
+import java.util.Date;
+import javax.swing.table.DefaultTableModel;
+
 /**
  *
  * @author hp
@@ -11,12 +16,16 @@ package com.mycompany.gajiqueue;
 public class MainFrame extends javax.swing.JFrame {
     
     private static final java.util.logging.Logger logger = java.util.logging.Logger.getLogger(MainFrame.class.getName());
+    private static final PegawaiQueue linkList = new PegawaiQueue();
 
     /**
      * Creates new form MainFrame
      */
     public MainFrame() {
         initComponents();
+        renderTable();
+        spnDatang.setEditor(new javax.swing.JSpinner.DateEditor(spnDatang, "HH:mm:ss"));
+        spnPulang.setEditor(new javax.swing.JSpinner.DateEditor(spnPulang, "HH:mm:ss"));
     }
 
     /**
@@ -45,6 +54,7 @@ public class MainFrame extends javax.swing.JFrame {
         spnPulang = new javax.swing.JSpinner();
         btnSimpan = new javax.swing.JButton();
         btnReset = new javax.swing.JButton();
+        btnHapus = new javax.swing.JButton();
         jPanel3 = new javax.swing.JPanel();
         jScrollPane2 = new javax.swing.JScrollPane();
         jScrollPane1 = new javax.swing.JScrollPane();
@@ -108,9 +118,15 @@ public class MainFrame extends javax.swing.JFrame {
 
         btnSimpan.setFont(new java.awt.Font("Times New Roman", 0, 12)); // NOI18N
         btnSimpan.setText("Simpan");
+        btnSimpan.addActionListener(this::btnSimpanActionPerformed);
 
         btnReset.setFont(new java.awt.Font("Times New Roman", 0, 12)); // NOI18N
         btnReset.setText("Reset");
+        btnReset.addActionListener(this::btnResetActionPerformed);
+
+        btnHapus.setFont(new java.awt.Font("Times New Roman", 0, 12)); // NOI18N
+        btnHapus.setText("Hapus");
+        btnHapus.addActionListener(this::btnHapusActionPerformed);
 
         javax.swing.GroupLayout jPanel2Layout = new javax.swing.GroupLayout(jPanel2);
         jPanel2.setLayout(jPanel2Layout);
@@ -141,9 +157,11 @@ public class MainFrame extends javax.swing.JFrame {
                             .addComponent(spnPulang)))
                     .addGroup(jPanel2Layout.createSequentialGroup()
                         .addComponent(btnSimpan)
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                        .addGap(18, 18, 18)
+                        .addComponent(btnHapus)
+                        .addGap(18, 18, 18)
                         .addComponent(btnReset)))
-                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
+                .addContainerGap(268, Short.MAX_VALUE))
         );
         jPanel2Layout.setVerticalGroup(
             jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
@@ -169,7 +187,8 @@ public class MainFrame extends javax.swing.JFrame {
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 28, Short.MAX_VALUE)
                 .addGroup(jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
                     .addComponent(btnSimpan)
-                    .addComponent(btnReset))
+                    .addComponent(btnReset)
+                    .addComponent(btnHapus))
                 .addGap(21, 21, 21))
         );
 
@@ -248,6 +267,92 @@ public class MainFrame extends javax.swing.JFrame {
         // TODO add your handling code here:
     }//GEN-LAST:event_txtNamaActionPerformed
 
+    private void btnResetActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnResetActionPerformed
+        // TODO add your handling code here:
+        reset();
+    }//GEN-LAST:event_btnResetActionPerformed
+
+    private void btnSimpanActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnSimpanActionPerformed
+        // TODO add your handling code here:
+        try{
+            String nip = txtNIP.getText();
+            String nama = txtNama.getText();
+            String alamat = txtAlamat.getText();
+            if(nip.isBlank() || nama.isBlank() || alamat.isBlank()){
+                throw new IllegalArgumentException("Field tidak boleh kosong");
+            }
+            
+            Date datDate = (Date)spnDatang.getValue();
+            LocalTime datTime = datDate.toInstant().atZone(ZoneId.systemDefault()).toLocalTime();
+            Waktu datang = new Waktu(datTime.getHour(), datTime.getMinute(), datTime.getSecond());
+            Date pulDate = (Date)spnPulang.getValue();
+            LocalTime pulTime = pulDate.toInstant().atZone(ZoneId.systemDefault()).toLocalTime();
+            Waktu pulang = new Waktu(pulTime.getHour(), pulTime.getMinute(), pulTime.getSecond());
+            if(cmbGolongan.getSelectedIndex() == 0){
+                throw new IllegalArgumentException("Pilih golongan terlebih dahulu");
+            }
+            int golongan = Integer.parseInt((String)cmbGolongan.getSelectedItem());
+            
+            linkList.enqueue(new Pegawai(nip, golongan, datang, pulang, nama, alamat));
+            renderTable();
+            reset();
+        }catch(IllegalArgumentException e){
+            javax.swing.JOptionPane.showMessageDialog(rootPane, "error : " + e);
+        }
+    }//GEN-LAST:event_btnSimpanActionPerformed
+
+    private void btnHapusActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnHapusActionPerformed
+        // TODO add your handling code here:
+        linkList.dequeue();
+        renderTable();
+    }//GEN-LAST:event_btnHapusActionPerformed
+
+    private void renderTable(){
+       DefaultTableModel model = (DefaultTableModel) tabelGaji.getModel();
+       model.setRowCount(0);
+       int num = 1;
+       
+       try{
+           Node current = linkList.getHead();
+           if(current == null){
+               return;
+           }
+           
+           while(current != null){
+               model.addRow(new Object[]{
+                   num++,
+                   current.getData().getNip(),
+                   current.getData().getNama(),
+                   current.getData().getAlamat(),
+                   current.getData().getGolongan(),
+                   current.getData().getDatang().printFormat(),
+                   current.getData().getPulang().printFormat(),
+                   current.getData().hitLama().printFormat(),
+                   current.getData().hitLembur().printFormat(),
+                   current.getData().gaji(),
+                   current.getData().upahLembur(),
+                   current.getData().hitTotal(),
+                   current.getData().status()
+               });
+               current = current.getNext();
+           }
+           lblRataGaji.setText(String.format("Rata-rata Gaji: %.0f", linkList.avgGaji()));
+           lblGajiMax.setText(String.format("Gaji Tertinggi: %.0f", linkList.maxGaji()));
+           lblGajiMin.setText(String.format("Gaji Terendah: %.0f", linkList.minGaji()));
+       }catch(NullPointerException e){
+           
+       }
+    }
+    
+    public void reset(){
+        txtNIP.setText("");
+        txtNama.setText("");
+        txtAlamat.setText("");
+        cmbGolongan.setSelectedIndex(0);
+        spnDatang.setValue(new java.util.Date());
+        spnPulang.setValue(new java.util.Date());
+    }
+    
     /**
      * @param args the command line arguments
      */
@@ -274,6 +379,7 @@ public class MainFrame extends javax.swing.JFrame {
     }
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
+    private javax.swing.JButton btnHapus;
     private javax.swing.JButton btnReset;
     private javax.swing.JButton btnSimpan;
     private javax.swing.JComboBox<String> cmbGolongan;
